@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Хранилище времени: Эволюция носителей данных</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ============================
+     RESET & BASE
+  ============================ */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0d0d0d;
+    --bg2:       #141414;
+    --bg3:       #1c1c1c;
+    --card:      #181818;
+    --gold:      #c9a84c;
+    --gold-dim:  #8a6f2e;
+    --copper:    #b87333;
+    --text:      #e8e0d0;
+    --text-dim:  #9a9080;
+    --border:    rgba(201,168,76,0.18);
+    --glow:      rgba(201,168,76,0.08);
+    --ff-display: 'Playfair Display', Georgia, serif;
+    --ff-body:    'Inter', system-ui, sans-serif;
+    --ff-mono:    'Courier New', Courier, monospace;
+    --radius:     6px;
+    --transition: 0.35s cubic-bezier(.4,0,.2,1);
+  }
+
+  html { scroll-behavior: smooth; font-size: 16px; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--ff-body);
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  ::selection { background: var(--gold); color: #000; }
+
+  /* ============================
+     SCROLLBAR
+  ============================ */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 3px; }
+
+  /* ============================
+     TYPOGRAPHY
+  ============================ */
+  h1,h2,h3,h4 { font-family: var(--ff-display); line-height: 1.2; }
+  h1 { font-size: clamp(2.2rem, 6vw, 4.5rem); font-weight: 900; }
+  h2 { font-size: clamp(1.6rem, 4vw, 2.8rem); font-weight: 700; }
+  h3 { font-size: clamp(1.1rem, 2.5vw, 1.5rem); font-weight: 700; }
+  h4 { font-size: 1rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  p  { font-size: .975rem; color: var(--text-dim); }
+
+  a { color: var(--gold); text-decoration: none; transition: color var(--transition); }
+  a:hover { color: #fff; }
+
+  /* ============================
+     PERFORATED TAPE — decorative HR
+  ============================ */
+  .tape {
+    display: flex; align-items: center; gap: 8px;
+    margin: 2rem 0;
+  }
+  .tape::before,.tape::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+  }
+  .tape-holes {
+    display: flex; gap: 5px;
+  }
+  .tape-holes span {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--gold-dim);
+    opacity: .6;
+  }
+
+  /* ============================
+     NAVIGATION
+  ============================ */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    background: rgba(13,13,13,.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: .75rem 0;
+  }
+  .nav-inner {
+    max-width: 1200px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 1.5rem; gap: 1rem;
+  }
+  .nav-logo {
+    font-family: var(--ff-display);
+    font-size: 1rem; font-style: italic;
+    color: var(--gold); white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .nav-links {
+    display: flex; align-items: center;
+    gap: .15rem; flex-wrap: wrap;
+    list-style: none;
+  }
+  .nav-links a {
+    display: block;
+    padding: .35rem .6rem;
+    font-size: .78rem; font-weight: 500;
+    letter-spacing: .04em; text-transform: uppercase;
+    color: var(--text-dim);
+    border-radius: 3px;
+    transition: color var(--transition), background var(--transition);
+    white-space: nowrap;
+  }
+  .nav-links a:hover {
+    color: var(--gold);
+    background: var(--glow);
+  }
+  .nav-links a.active { color: var(--gold); }
+
+  /* burger */
+  .burger {
+    display: none; flex-direction: column; gap: 5px;
+    background: none; border: none; cursor: pointer; padding: 4px;
+  }
+  .burger span { display: block; width: 22px; height: 2px; background: var(--gold); border-radius: 2px; transition: var(--transition); }
+
+  /* ============================
+     HERO
+  ============================ */
+  #hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+    padding: 6rem 1.5rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-grid {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(201,168,76,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(201,168,76,.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+  .hero-vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 80% 80% at 50% 50%, transparent 40%, var(--bg) 100%);
+  }
+  .hero-tag {
+    font-size: .72rem; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--gold); font-weight: 600;
+    border: 1px solid var(--border);
+    padding: .3rem 1rem; border-radius: 100px;
+    margin-bottom: 1.5rem; display: inline-block;
+  }
+  .hero-title {
+    color: #fff;
+    margin-bottom: 1rem;
+    max-width: 820px;
+  }
+  .hero-title em { color: var(--gold); font-style: italic; }
+  .hero-subtitle {
+    font-size: clamp(.9rem, 2vw, 1.15rem);
+    color: var(--text-dim); max-width: 620px;
+    margin: 0 auto 2.5rem;
+    line-height: 1.8;
+  }
+  .hero-cta {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .8rem 2rem;
+    background: var(--gold); color: #000;
+    font-weight: 700; font-size: .85rem;
+    letter-spacing: .08em; text-transform: uppercase;
+    border-radius: var(--radius);
+    transition: background var(--transition), transform var(--transition), box-shadow var(--transition);
+  }
+  .hero-cta:hover {
+    background: #e6c068; color: #000;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(201,168,76,.35);
+  }
+  .hero-stats {
+    display: flex; gap: 3rem; margin-top: 3.5rem;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: var(--ff-display);
+    font-size: 2rem; font-weight: 900;
+    color: var(--gold); line-height: 1;
+  }
+  .stat-label { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); margin-top: .3rem; }
+
+  /* ============================
+     SECTIONS
+  ============================ */
+  .museum-section {
+    padding: 6rem 1.5rem;
+    max-width: 1200px; margin: 0 auto;
+  }
+  .section-header {
+    margin-bottom: 3rem;
+    position: relative;
+  }
+  .section-number {
+    font-family: var(--ff-mono);
+    font-size: .72rem; letter-spacing: .2em;
+    color: var(--gold-dim); text-transform: uppercase;
+    margin-bottom: .5rem; display: block;
+  }
+  .section-line {
+    height: 1px;
+    background: linear-gradient(90deg, var(--gold-dim), transparent);
+    margin-top: 1rem; margin-bottom: 1.5rem;
+  }
+  .section-intro {
+    font-size: 1rem; color: var(--text-dim);
+    max-width: 700px; line-height: 1.8;
+  }
+
+  /* ============================
+     EXHIBIT CARD
+  ============================ */
+ .exhibits-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 25px;
+    margin-top: 40px;
+}
+@media (max-width: 1024px) {
+    .exhibits-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* На экранах меньше 768px — 2 колонки */
+@media (max-width: 768px) {
+    .exhibits-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* На экранах меньше 480px — 1 колонка */
+@media (max-width: 480px) {
+    .exhibits-grid {
+        grid-template-columns: 1fr;
+    }
+}
+  .exhibit-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+    opacity: 0; transform: translateY(28px);
+  }
+  .exhibit-card.visible {
+    opacity: 1; transform: translateY(0);
+    transition: opacity .6s ease, transform .6s ease, border-color var(--transition), box-shadow var(--transition);
+  }
+  .exhibit-card:hover {
+    border-color: var(--gold-dim);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(0,0,0,.5);
+  }
+  .exhibit-image {
+    width: 100%; aspect-ratio: 4/3;
+    background: var(--bg3);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: .5rem;
+    border-bottom: 1px solid var(--border);
+    padding: 1rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .exhibit-image::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      45deg,
+      rgba(201,168,76,.02) 0px,
+      rgba(201,168,76,.02) 1px,
+      transparent 1px,
+      transparent 12px
+    );
+  }
+  .exhibit-icon {
+    font-size: 3rem; line-height: 1;
+    filter: grayscale(.3);
+  }
+  .exhibit-image-label {
+    font-size: .7rem; color: var(--text-dim);
+    text-align: center; font-family: var(--ff-mono);
+    letter-spacing: .04em;
+    position: relative; z-index: 1;
+  }
+  .exhibit-body { padding: 1.25rem; }
+  .exhibit-era {
+    font-size: .68rem; letter-spacing: .15em; text-transform: uppercase;
+    color: var(--gold); font-weight: 600; margin-bottom: .4rem;
+  }
+  .exhibit-body h3 { margin-bottom: .6rem; color: #fff; font-size: 1.05rem; }
+  .exhibit-body p { font-size: .88rem; line-height: 1.65; }
+  .exhibit-tag {
+    display: inline-block; margin-top: .8rem;
+    padding: .2rem .65rem;
+    background: rgba(201,168,76,.1); color: var(--gold);
+    border-radius: 100px; font-size: .7rem;
+    font-weight: 600; letter-spacing: .05em;
+  }
+
+  /* ============================
+     FULL-WIDTH SECTION WRAPPERS
+  ============================ */
+  .section-wrapper {
+    border-top: 1px solid var(--border);
+    background: var(--bg2);
+    padding: 0;
+  }
+  .section-wrapper:nth-child(even) { background: var(--bg); }
+
+  /* ============================
+     INTERACTIVE QUIZ (Hall 2)
+  ============================ */
+  .quiz-block {
+    margin-top: 3rem;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+  }
+  .quiz-block h4 {
+    color: var(--gold); font-size: .8rem;
+    letter-spacing: .15em; margin-bottom: 1rem;
+  }
+  .quiz-question { color: #fff; font-family: var(--ff-display); font-size: 1.2rem; margin-bottom: 1.5rem; }
+  .quiz-options { display: flex; flex-direction: column; gap: .6rem; }
+  .quiz-option {
+    display: flex; align-items: center; gap: .75rem;
+    padding: .7rem 1rem;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); cursor: pointer;
+    font-size: .9rem; color: var(--text);
+    transition: border-color var(--transition), background var(--transition);
+  }
+  .quiz-option:hover { border-color: var(--gold-dim); background: var(--glow); }
+  .quiz-option.correct { border-color: #4caf50 !important; background: rgba(76,175,80,.1) !important; color: #4caf50; }
+  .quiz-option.wrong   { border-color: #e57373 !important; background: rgba(229,115,115,.1) !important; color: #e57373; }
+  .quiz-option-key {
+    font-family: var(--ff-mono); font-size: .75rem;
+    color: var(--gold); font-weight: 700;
+    min-width: 1.2rem;
+  }
+  .quiz-feedback {
+    margin-top: 1rem; padding: .8rem 1rem;
+    border-radius: var(--radius);
+    font-size: .88rem; display: none;
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.ok { background: rgba(76,175,80,.12); color: #81c784; border-left: 3px solid #4caf50; }
+  .quiz-feedback.no { background: rgba(229,115,115,.12); color: #ef9a9a; border-left: 3px solid #e57373; }
+
+  /* ============================
+     COMPARISON TABLE (Hall 3)
+  ============================ */
+  .table-wrapper {
+    margin-top: 2.5rem; overflow-x: auto;
+  }
+  table {
+    width: 100%; border-collapse: collapse;
+    font-size: .88rem;
+  }
+  thead th {
+    background: rgba(201,168,76,.12);
+    color: var(--gold);
+    font-family: var(--ff-body); font-weight: 600;
+    font-size: .75rem; letter-spacing: .1em; text-transform: uppercase;
+    padding: .85rem 1rem; border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody td {
+    padding: .75rem 1rem;
+    border-bottom: 1px solid rgba(255,255,255,.04);
+    color: var(--text-dim); vertical-align: middle;
+  }
+  tbody tr { transition: background var(--transition); }
+  tbody tr:hover { background: var(--glow); }
+  tbody tr td:first-child { color: var(--text); font-weight: 500; }
+  .badge {
+    display: inline-block; padding: .15rem .55rem;
+    border-radius: 100px; font-size: .7rem; font-weight: 600;
+  }
+  .badge-gold   { background: rgba(201,168,76,.15); color: var(--gold); }
+  .badge-green  { background: rgba(76,175,80,.12);  color: #81c784; }
+  .badge-red    { background: rgba(229,115,115,.12); color: #ef9a9a; }
+  .badge-blue   { background: rgba(100,181,246,.12); color: #90caf9; }
+
+  /* ============================
+     TYPEWRITER FORECAST (Hall 4)
+  ============================ */
+  .forecast-block {
+    margin-top: 2.5rem;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+  }
+  .forecast-block h4 { color: var(--gold); margin-bottom: 1.5rem; font-size: .8rem; letter-spacing: .15em; }
+  .forecast-lines { display: flex; flex-direction: column; gap: 1rem; }
+  .forecast-line { display: flex; gap: 1rem; align-items: flex-start; }
+  .forecast-year {
+    font-family: var(--ff-mono); font-size: .78rem; color: var(--gold);
+    min-width: 70px; padding-top: .1rem; font-weight: 700;
+  }
+  .typewriter-text {
+    font-family: var(--ff-mono); font-size: .88rem;
+    color: var(--text); line-height: 1.6;
+    border-right: 2px solid transparent;
+    overflow: hidden; white-space: normal;
+  }
+  .typewriter-text.typing { border-right-color: var(--gold); animation: blink .7s infinite; }
+  @keyframes blink { 0%,100%{border-right-color: var(--gold);} 50%{border-right-color: transparent;} }
+
+  /* ============================
+     CURATOR ANALYSIS
+  ============================ */
+  .analysis-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
+  }
+  .analysis-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.75rem;
+    opacity: 0; transform: translateY(28px);
+  }
+  .analysis-card.visible {
+    opacity: 1; transform: translateY(0);
+    transition: opacity .6s ease, transform .6s ease;
+  }
+  .analysis-q {
+    font-size: .7rem; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--copper); margin-bottom: .75rem; font-weight: 600;
+  }
+  .analysis-card h3 {
+    color: #fff; font-size: 1.05rem;
+    margin-bottom: 1rem; line-height: 1.4;
+  }
+  .analysis-card p { font-size: .88rem; line-height: 1.7; }
+
+  /* ============================
+     TIMELINE BAR
+  ============================ */
+  .timeline-bar {
+    display: flex; overflow-x: auto; gap: 0;
+    margin: 3rem 0; padding-bottom: .5rem;
+    justify-content: center;
+    scrollbar-width: thin;
+  }
+  .tl-item {
+    display: flex; flex-direction: column; align-items: center;
+    min-width: 80px; flex-shrink: 0;
+    position: relative;
+    cursor: default;
+  }
+  .tl-item::before {
+    content: '';
+    position: absolute; top: 8px; left: 50%; right: -50%;
+    height: 2px; background: var(--border);
+    z-index: 0;
+  }
+  .tl-item:last-child::before { display: none; }
+  .tl-dot {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--bg2); border: 2px solid var(--gold-dim);
+    position: relative; z-index: 1;
+    transition: background var(--transition), border-color var(--transition), box-shadow var(--transition);
+  }
+  .tl-item:hover .tl-dot {
+    background: var(--gold); border-color: var(--gold);
+    box-shadow: 0 0 12px rgba(201,168,76,.5);
+  }
+  .tl-year {
+    font-family: var(--ff-mono); font-size: .65rem;
+    color: var(--text-dim); margin-top: .4rem;
+    text-align: center;
+  }
+  .tl-label {
+    font-size: .6rem; color: var(--text-dim);
+    text-align: center; max-width: 70px;
+    margin-top: .15rem; line-height: 1.3;
+  }
+
+  /* ============================
+     BACK TO TOP
+  ============================ */
+  #back-top {
+    position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 999;
+    width: 44px; height: 44px;
+    background: var(--gold); color: #000;
+    border: none; border-radius: 50%;
+    font-size: 1.2rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,.5);
+    opacity: 0; pointer-events: none;
+    transition: opacity var(--transition), transform var(--transition), background var(--transition);
+    font-weight: 700;
+  }
+  #back-top.visible { opacity: 1; pointer-events: auto; }
+  #back-top:hover { background: #e6c068; transform: translateY(-3px); }
+
+  /* ============================
+     FOOTER
+  ============================ */
+  footer {
+    border-top: 1px solid var(--border);
+    text-align: center; padding: 2rem 1.5rem;
+  }
+  footer p { font-size: .78rem; color: var(--text-dim); }
+  footer span { color: var(--gold); }
+
+  /* ============================
+     RESPONSIVE
+  ============================ */
+  @media (max-width: 768px) {
+    .nav-links { display: none; flex-direction: column; width: 100%; }
+    .nav-links.open { display: flex; }
+    .nav-inner { flex-wrap: wrap; }
+    .burger { display: flex; }
+    .exhibits-grid { grid-template-columns: 1fr; }
+    .hero-stats { gap: 1.5rem; }
+    .analysis-grid { grid-template-columns: 1fr; }
+    .forecast-line { flex-direction: column; gap: .25rem; }
+    .forecast-year { min-width: unset; }
+  }
+  @media (max-width: 480px) {
+    .nav-links a { font-size: .72rem; padding: .3rem .5rem; }
+    .museum-section { padding: 4rem 1rem; }
+  }
+
+  /* ============================
+     REDUCED MOTION
+  ============================ */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================
+     NAVIGATION
+============================ -->
+<nav id="main-nav">
+  <div class="nav-inner">
+    <div class="nav-logo">Хранилище&nbsp;времени</div>
+    <button class="burger" id="burger" aria-label="Меню">
+      <span></span><span></span><span></span>
+    </button>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#hero">Главная</a></li>
+      <li><a href="#hall1">Зал&nbsp;I</a></li>
+      <li><a href="#hall2">Зал&nbsp;II</a></li>
+      <li><a href="#hall3">Зал&nbsp;III</a></li>
+      <li><a href="#hall4">Зал&nbsp;IV</a></li>
+      <li><a href="#analysis">Анализ</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ============================
+     HERO
+============================ -->
+<section id="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-vignette"></div>
+  <div class="hero-tag">Виртуальный музей · Основан 2024</div>
+  <h1 class="hero-title">
+    Хранилище времени:<br>
+    <em>Эволюция носителей данных</em>
+  </h1>
+  <p class="hero-subtitle">
+    От надписей на глиняных табличках до квантовых чипов — история человечества
+    есть история борьбы за сохранение знаний.
+    Добро пожаловать в музей, где каждый экспонат рассказывает, как мы научились
+    помнить больше, дольше и надёжнее.
+  </p>
+  <a href="#hall1" class="hero-cta">▶ Начать экскурсию</a>
+  <div class="hero-stats">
+    <div class="stat">
+      <div class="stat-num">2 500+</div>
+      <div class="stat-label">лет истории</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">4</div>
+      <div class="stat-label">зала музея</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">14</div>
+      <div class="stat-label">экспонатов</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">∞</div>
+      <div class="stat-label">бит будущего</div>
+    </div>
+  </div>
+</section>
+
+<!-- Timeline bar -->
+<div style="background:var(--bg2); border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding: 1.5rem 1.5rem .5rem; overflow:hidden;">
+  <div class="timeline-bar" id="timeline-bar"></div>
+</div>
+
+<!-- ============================
+     HALL 1
+============================ -->
+<div class="section-wrapper" id="hall1">
+<section class="museum-section">
+  <div class="section-header">
+    <span class="section-number">// Зал I</span>
+    <h2>Домеханическая эпоха</h2>
+    <div class="section-line"></div>
+    <p class="section-intro">
+      Задолго до электричества человек создавал инструменты для хранения и обработки
+      информации — от костяных счётных палочек до удивительных механических компьютеров.
+      Эти артефакты стали прообразами всего, что последует за ними.
+    </p>
+  </div>
+
+  <div class="tape"><div class="tape-holes"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+
+  <div class="exhibits-grid">
+    <!-- Abacus -->
+    <article class="exhibit-card">
+      <div class="exhibit-image">
+        <div class="exhibit-image-label"><img src="https://upload.wikimedia.org/wikipedia/commons/e/ea/Boulier1.JPG" alt="Абак (счёты)" width="200"><br>«Абак (счёты)»</div>
+      </div>
+      <div class="exhibit-body">
+        <div class="exhibit-era">IV в. до н.э. · Древняя Греция / Рим</div>
+        <h3>Абак</h3>
+        <p>
+          Первое в истории вычислительное устройство — рама с косточками на стержнях,
+          позволявшая выполнять сложение, вычитание, умножение и деление. Сам принцип
+          позиционной записи числа, лежащий в основе абака, спустя тысячелетия стал
+          фундаментом двоичной арифметики компьютеров.
+        </p>
+        <span class="exhibit-tag">Вычисление</span>
+        <span class="exhibit-tag">Запись чисел</span>
+      </div>
+    </article>
+
+    <!-- Antikythera -->
+    <article class="exhibit-card">
+      <div class="exhibit-image">
+        <div class="exhibit-image-label"><img src="https://upload.wikimedia.org/wikipedia/commons/6/66/NAMA_Machine_d%27Anticyth%C3%A8re_1.jpg" 
+          width="200">
+          <br>«Антикитерский механизм»</div>
+      </div>
+      <div class="exhibit-body">
+        <div class="exhibit-era">~100 г. до н.э. · Античная Греция</div>
+        <h3>Антикитерский механизм</h3>
+        <p>
+          Поднятый со дна моря у острова Антикитера в 1900 году, этот бронзовый механизм
+          содержал 37 шестерён и с высочайшей точностью предсказывал затмения,
+          движение планет и олимпийские игры. Первый аналоговый компьютер — за 2 000 лет
+          до появления термина.
+        </p>
+        <span class="exhibit-tag">Аналоговое хранение</span>
+        <span class="exhibit-tag">Астрономия</span>
+      </div>
+    </article>
+
+    <!-- Napier's bones -->
+    <article class="exhibit-card">
+      <div class="exhibit-image">
+        <div class="exhibit-image-label"><img src="https://upload.wikimedia.org/wikipedia/commons/f/f1/%D0%9F%D0%B0%D0%BB%D0%BE%D1%87%D0%BA%D0%B8_%D0%9D%D0%B5%D0%BF%D0%B5%D1%80%D0%B0.png" width="180"><br>«Палочки Непера»</div>
+      </div>
+      <div class="exhibit-body">
+        <div class="exhibit-era">1617 г. · Шотландия</div>
+        <h3>Палочки Непера</h3>
+        <p>
+          Изобретение шотландского математика Джона Непера: набор пронумерованных
+          костяных (или слоновой кости) стержней, кодирующих таблицы умножения.
+          Механический способ хранить и «запускать» вычислительный алгоритм —
+          предшественник перфокарт.
+        </p>
+        <span class="exhibit-tag">Кодирование данных</span>
+      </div>
+    </article>
+
+    <!-- Slide rule -->
+    <article class="exhibit-card">
+      <div class="exhibit-image">
+        <div class="exhibit-image-label"><img src="https://upload.wikimedia.org/wikipedia/commons/7/7e/Csl.JPG" width="200"><br>«Логарифмическая линейка»</div>
+      </div>
+      <div class="exhibit-body">
+        <div class="exhibit-era">XVII–XX вв. · Европа</div>
+        <h3>Логарифмическая линейка</h3>
+        <p>
+          Аналоговый вычислительный инструмент, просуществовавший три века. На ней
+          проектировались ракеты, мосты и самолёты. Линейка «хранила» логарифмическую
+          шкалу как физическую разметку — форму постоянной памяти, не требующей
+          источника питания.
+        </p>
+        <span class="exhibit-tag">Аналоговые вычисления</span>
+      </div>
+    </article>
+  </div>
+</section>
+</div>
+
+<!-- ============================
+     HALL 2
+============================ -->
+<div class="section-wrapper" id="hall2">
+<section class="museum-section">
+  <div class="section-header">
+    <span class="section-number">// Зал II</span>
+    <h2>На заре магнитной эры:<br>Бобины и ленты</h2>
+    <div class="section-line"></div>
+    <p class="section-intro">
+      Когда учёные обнаружили, что намагниченные частицы сохраняют информацию,
+      мир изменился навсегда. Магнитная запись стала первым способом хранить
+      данные в форме, доступной машинам.
+    </p>
+  </div>
+
+  <div class="tape"><div class="tape-holes"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+
+  <div class="exhibits-grid">
+    <!-- Wire recorder -->
+    <article class="exhibit-card">
+      <div class="exhibit-image">
+        <div class="exhibit-image-label"><img src="https://avatars.dzeninfra.ru/get-zen_doc/271828/pub_6845bc1d129ad45762d95c95_6845bc50ded6a15387edd19f/scale_2400" width="200"><br>«Проволочный магнитофон»</div>
+      </div>
+      <div class="exhibit-body">
+        <div class="exhibit-era">1890–1950 гг. · Дания / США</div>
+        <h3>Проволочный магнитофон</h3>
+        <p>
+          Вальдемар Поульсен запатентовал телеграфон в 1898 году. Тончайшая стальная
+          проволока намагничивалась электромагнитным полем — так впервые в истории
+          звук был записан без механических канавок. Прямой предтеча магнитной ленты
+          и всей цифровой записи.
+        </p>
+        <span class="exhibit-tag">Первая магнитная запись</span>
+      </div>
+    </article>
+
+    <!-- Reel tape -->
+    <article class="exhibit-card">
+      <div class="exhibit-image">
+        <div class="exhibit-image-label"><img src="https://cs13.pikabu.ru/post_img/big/2024/04/11/9/171284443315154578.png" width="200"><br>«Магнитная лента на бобинах»</div>
+      </div>
+      <div class="exhibit-body">
+        <div class="exhibit-era">1930–1970 гг. · Германия / США</div>
+        <h3>Магнитные ленты на бобинах</h3>
+        <p>
+          Немецкая компания AEG и BASF в 1930-х заменили проволоку лентой
+          с оксидом железа. ЭВМ IBM использовали 9-дорожечные ленты ёмкостью
+          до 180 МБ на бобину. Именно ленты стали первым носителем резервных
+          копий и до сих пор применяются в дата-центрах.
+        </p>
+        <span class="exhibit-tag">Первый массовый носитель</span>
+      </div>
+    </article>
+
+    <!-- IBM 1311 -->
+    <article class="exhibit-card">
+      <div class="exhibit-image">
+        <div class="exhibit-image-label"><img src="https://habrastorage.org/r/w1560/webt/fn/zz/cw/fnzzcwuskz5x6dmlowuzm0ikur0.jpeg" width="200"><br>«Накопитель IBM 1311»</div>
+      </div>
+      <div class="exhibit-body">
+        <div class="exhibit-era">1960-е гг. · США, IBM</div>
+        <h3>Накопитель IBM 1311</h3>
+        <p>
+          Первый диск со сменными пакетами: алюминиевые пластины покрытые
+          оксидом железа, ёмкость — 2 МБ, вес диска — 4 кг. Стоимость хранения
+          1 МБ составляла десятки тысяч долларов. Впервые данные стали
+          «случайно доступными» — без перемотки ленты.
+        </p>
+        <span class="exhibit-tag">Случайный доступ</span>
+        <span class="exhibit-tag">2 МБ</span>
+      </div>
+    </article>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="quiz-block">
+    <h4>📋 Вопрос посетителю</h4>
+    <p class="quiz-question">
+      Что принципиально отличало IBM 1311 от магнитной ленты с точки зрения
+      доступа к данным?
+    </p>
+    <div class="quiz-options" id="quiz-options">
+      <div class="quiz-option" onclick="checkAnswer(this, false)">
+        <span class="quiz-option-key">A</span>
+        IBM 1311 мог хранить больше данных
+      </div>
+      <div class="quiz-option" onclick="checkAnswer(this, true)">
+        <span class="quiz-option-key">B</span>
+        Произвольный (случайный) доступ к любому блоку без перемотки
+      </div>
+      <div class="quiz-option" onclick="checkAnswer(this, false)">
+        <span class="quiz-option-key">C</span>
+        Он работал быстрее ленты по скорости передачи
+      </div>
+      <div class="quiz-option" onclick="checkAnswer(this, false)">
+        <span class="quiz-option-key">D</span>
+        Он не требовал движущихся частей
+      </div>
+    </div>
+    <div class="quiz-feedback ok" id="quiz-ok">
+      ✓ Верно! Магнитная лента требует последовательного чтения — нужный блок
+      доступен только после перемотки. IBM 1311 впервые реализовал прямой адресный
+      доступ к любому сектору, заложив основу всех современных дисковых накопителей.
+    </div>
+    <div class="quiz-feedback no" id="quiz-no">
+      ✗ Не совсем. Ключевое отличие — <strong>случайный доступ</strong>: можно обратиться
+      к любому блоку без последовательного чтения всей ленты. Именно это изменило
+      архитектуру баз данных и ОС навсегда.
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ============================
+     HALL 3
+============================ -->
+<div class="section-wrapper" id="hall3">
+<section class="museum-section">
+  <div class="section-header">
+    <span class="section-number">// Зал III</span>
+    <h2>Эпоха жёстких и гибких дисков</h2>
+    <div class="section-line"></div>
+    <p class="section-intro">
+      С 1970-х по 2010-е вращающийся диск царствовал безраздельно. Ёмкость
+      росла экспоненциально, размер падал, а цена обрушивалась — по закону
+      Крайдера плотность записи удваивалась каждые 18 месяцев.
+    </p>
+  </div>
+
+  <div class="tape"><div class="tape-holes"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+
+  <div class="exhibits-grid">
+    <!-- Floppy -->
+    <article class="exhibit-card">
+      <div class="exhibit-image">
+        <div class="exhibit-image-label"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Floppy_disk_2009_G1.jpg/1920px-Floppy_disk_2009_G1.jpg" width="250"><br>«Гибкие диски 8", 5.25", 3.5"»</div>
+      </div>
+      <div class="exhibit-body">
+        <div class="exhibit-era">1967–2000 гг. · IBM / Shugart / Sony</div>
+        <h3>Гибкие диски (Floppy Disk)</h3>
+        <p>
+          Эволюция в трёх форматах: 8" (80 КБ, 1971), 5.25" (до 1.2 МБ, 1976),
+          3.5" (до 2.88 МБ, 1989). Перенос программ, обновления BIOS, загрузочные
+          диски — флоппи стал символом эпохи персональных компьютеров.
+        </p>
+        <span class="exhibit-tag">80 КБ → 2.88 МБ</span>
+        <span class="exhibit-tag">Сменный носитель</span>
+      </div>
+    </article>
+
+    <!-- HDD -->
+    <article class="exhibit-card">
+      <div class="exhibit-image">
+        <div class="exhibit-image-label"><img src="https://upload.wikimedia.org/wikipedia/commons/f/f8/Laptop-hard-drive-exposed.jpg" width="200"><br>«Жёсткий диск HDD»</div>
+      </div>
+      <div class="exhibit-body">
+        <div class="exhibit-era">1956 г. – настоящее время</div>
+        <h3>Жёсткие диски (HDD)</h3>
+        <p>
+          IBM 305 RAMAC (1956): 5 МБ в шкафу размером с холодильник за $3 200/МБ.
+          Seagate ST-412 (1980): 10 МБ для ПК. Современные 3.5" HGST Ultrastar:
+          до 26 ТБ с гелиевым заполнением. Увеличение ёмкости в 5 000 000 раз
+          за 70 лет.
+        </p>
+        <span class="exhibit-tag">5 МБ → 26 ТБ</span>
+        <span class="exhibit-tag">7 200 об/мин</span>
+      </div>
+    </article>
+
+    <!-- Zip / Jaz -->
+    <article class="exhibit-card">
+      <div class="exhibit-image">
+        <div class="exhibit-image-label"><img src="https://habrastorage.org/webt/ds/ec/qa/dsecqaz84vnm-ua4ttunzkrgndq.jpeg" width="200"><br>«Iomega ZIP и JAZ»</div>
+      </div>
+      <div class="exhibit-body">
+        <div class="exhibit-era">1994–2003 гг. · Iomega Corp.</div>
+        <h3>Дисководы ZIP и Jaz</h3>
+        <p>
+          ZIP-диск (100–750 МБ) стал профессиональным стандартом передачи
+          графических файлов в 1990-х. Jaz (1–2 ГБ) претендовал на замену
+          стриммерам. Обе технологии уничтожил стремительно дешевеющий CD-R
+          и рост скоростей Ethernet.
+        </p>
+        <span class="exhibit-tag">100 МБ – 2 ГБ</span>
+        <span class="exhibit-tag">Сменный диск</span>
+      </div>
+    </article>
+  </div>
+
+  <!-- COMPARISON TABLE -->
+  <div class="table-wrapper">
+    <h4 style="color:var(--gold); font-size:.8rem; letter-spacing:.15em; margin-bottom:1.25rem;">
+      ◈ Сравнительная таблица носителей Зала III
+    </h4>
+    <table>
+      <thead>
+        <tr>
+          <th>Носитель</th>
+          <th>Год</th>
+          <th>Ёмкость</th>
+          <th>Скорость чтения</th>
+          <th>Долговечность</th>
+          <th>Цена за ГБ (совр.)</th>
+          <th>Статус</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Флоппи 8"</td>
+          <td>1971</td>
+          <td>80 КБ</td>
+          <td>~31 КБ/с</td>
+          <td>~10 лет</td>
+          <td>—</td>
+          <td><span class="badge badge-red">Снят с пр-ва</span></td>
+        </tr>
+        <tr>
+          <td>Флоппи 5.25"</td>
+          <td>1976</td>
+          <td>1.2 МБ</td>
+          <td>~125 КБ/с</td>
+          <td>~10 лет</td>
+          <td>—</td>
+          <td><span class="badge badge-red">Снят с пр-ва</span></td>
+        </tr>
+        <tr>
+          <td>Флоппи 3.5"</td>
+          <td>1989</td>
+          <td>1.44 МБ</td>
+          <td>~250 КБ/с</td>
+          <td>~10 лет</td>
+          <td>—</td>
+          <td><span class="badge badge-red">Снят с пр-ва</span></td>
+        </tr>
+        <tr>
+          <td>ZIP-диск 100</td>
+          <td>1994</td>
+          <td>100 МБ</td>
+          <td>~1.4 МБ/с</td>
+          <td>~10 лет</td>
+          <td>~$0.50</td>
+          <td><span class="badge badge-red">Снят с пр-ва</span></td>
+        </tr>
+        <tr>
+          <td>HDD 3.5" (нач.)</td>
+          <td>1980</td>
+          <td>10 МБ</td>
+          <td>~0.5 МБ/с</td>
+          <td>~5 лет</td>
+          <td>—</td>
+          <td><span class="badge badge-red">Устаревший</span></td>
+        </tr>
+        <tr>
+          <td>HDD 3.5" (совр.)</td>
+          <td>2024</td>
+          <td>до 26 ТБ</td>
+          <td>~280 МБ/с</td>
+          <td>5–7 лет</td>
+          <td>~$0.02</td>
+          <td><span class="badge badge-green">Активен</span></td>
+        </tr>
+        <tr>
+          <td>HDD 2.5" (ноутбук)</td>
+          <td>1991</td>
+          <td>до 5 ТБ</td>
+          <td>~150 МБ/с</td>
+          <td>5 лет</td>
+          <td>~$0.04</td>
+          <td><span class="badge badge-blue">Сокращается</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>
+
+<!-- ============================
+     HALL 4
+============================ -->
+<div class="section-wrapper" id="hall4">
+<section class="museum-section">
+  <div class="section-header">
+    <span class="section-number">// Зал IV</span>
+    <h2>Современность и будущее</h2>
+    <div class="section-line"></div>
+    <p class="section-intro">
+      Движущиеся части уходят в прошлое. Флэш-память, облачные вычисления
+      и ДНК-хранилища переопределяют само понятие «носитель данных».
+    </p>
+  </div>
+
+  <div class="tape"><div class="tape-holes"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+
+  <div class="exhibits-grid">
+    <!-- LTO -->
+    <article class="exhibit-card">
+      <div class="exhibit-image">
+        <div class="exhibit-image-label"><img src="https://www.tfk.ru/upload/dev2fun.imagecompress/webp/iblock/221/8xnk2odyx1wzmqdt9thjfpwxtrblqmnu/kartridzh_lentochnyy_hpe_ultrium_lto9_data_cartridge_45tb_rw_q2079akartridzh_lentochnyy_hpe_ultrium_lto9_data_cartridge_45tb_rw_q2079aQ2079A.webp" width="200"><br>«LTO-картридж»</div>
+      </div>
+      <div class="exhibit-body">
+        <div class="exhibit-era">2000 г. – настоящее время</div>
+        <h3>LTO-картриджи</h3>
+        <p>
+          Linear Tape-Open (LTO-9): 18 ТБ нативной ёмкости, скорость 400 МБ/с.
+          Магнитная лента пережила все конкуренты и остаётся незаменимой
+          для «холодного» хранения: стоимость ~$5/ТБ против ~$20/ТБ у облака.
+          Meta, Google и Amazon используют LTO для архивов петабайтного масштаба.
+        </p>
+        <span class="exhibit-tag">18 ТБ / $5 за ТБ</span>
+        <span class="exhibit-tag">Актуально</span>
+      </div>
+    </article>
+
+    <!-- SSD -->
+    <article class="exhibit-card">
+      <div class="exhibit-image">
+        <div class="exhibit-image-label"><img src="https://upload.wikimedia.org/wikipedia/commons/5/5e/Vertex_2_Solid_State_Drive_by_OCZ-top_oblique_PNr%C2%B00307.jpg" width="200"><br>«Твердотельный накопитель SSD»</div>
+      </div>
+      <div class="exhibit-body">
+        <div class="exhibit-era">2007 г. – настоящее время</div>
+        <h3>Твердотельные накопители (SSD)</h3>
+        <p>
+          NAND-флэш без единой движущейся части: задержка &lt;0.1 мс против
+          5–10 мс у HDD. NVMe PCIe 5.0 достигает 14 ГБ/с. 3D QLC NAND
+          ёмкостью 4 ТБ уместится на ладони. В 2024 году SSD впервые превзошёл
+          HDD по суммарным поставкам в единицах хранения.
+        </p>
+        <span class="exhibit-tag">14 ГБ/с</span>
+        <span class="exhibit-tag">3D NAND</span>
+      </div>
+    </article>
+
+    <!-- Cloud -->
+    <article class="exhibit-card">
+      <div class="exhibit-image">
+        <div class="exhibit-image-label"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT2SifcIOj0kV1tcl3wMYU58tV5PM37Tu1T1g&s" id="250"><br>«Облачные хранилища»</div>
+      </div>
+      <div class="exhibit-body">
+        <div class="exhibit-era">2006 г. – настоящее время</div>
+        <h3>Облачные хранилища</h3>
+        <p>
+          Amazon S3 (2006) запустил эру «бесконечного» хранения по подписке.
+          Сегодня AWS, Azure и Google Cloud суммарно хранят экзабайты данных
+          в тысячах дата-центров по всему миру. Физический носитель становится
+          абстракцией — пользователь видит только «папку».
+        </p>
+        <span class="exhibit-tag">Экзабайты</span>
+        <span class="exhibit-tag">99.999% доступность</span>
+      </div>
+    </article>
+  </div>
+
+  <!-- FORECAST -->
+  <div class="forecast-block">
+    <h4>🔭 Прогноз развития технологий хранения</h4>
+    <div class="forecast-lines" id="forecast-lines">
+      <div class="forecast-line">
+        <div class="forecast-year">2025–2030</div>
+        <div class="typewriter-text" data-text="Повсеместное распространение PCIe 6.0 NVMe; PLC NAND (5 бит/ячейку) удвоит ёмкость при той же площади кристалла. Стоимость SSD упадёт ниже $0.01/ГБ."></div>
+      </div>
+      <div class="forecast-line">
+        <div class="forecast-year">2030–2040</div>
+        <div class="typewriter-text" data-text="ДНК-хранилища уйдут из лабораторий в коммерческий сегмент: 1 грамм ДНК ≈ 215 петабайт. Первые гибридные системы ДНК+флэш появятся в крупных архивах."></div>
+      </div>
+      <div class="forecast-line">
+        <div class="forecast-year">2040–2060</div>
+        <div class="typewriter-text" data-text="Атомарная запись (IBM demo: 1 бит = 12 атомов) масштабируется до промышленных объёмов. Квантовые сети обеспечивают мгновенную репликацию. Концепция 'носителя' исчезает — данные существуют как распределённое квантовое состояние."></div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ============================
+     CURATOR ANALYSIS
+============================ -->
+<div class="section-wrapper" id="analysis">
+<section class="museum-section">
+  <div class="section-header">
+    <span class="section-number">// Кураторский анализ</span>
+    <h2>Три вопроса куратора</h2>
+    <div class="section-line"></div>
+    <p class="section-intro">
+      Аналитическая часть экспозиции: глубинные вопросы, которые стоят
+      за витринами с экспонатами.
+    </p>
+  </div>
+
+  <div class="tape"><div class="tape-holes"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+
+  <div class="analysis-grid">
+    <!-- Q1 -->
+    <div class="analysis-card">
+      <div class="analysis-q">Вопрос 01 · Движущие силы</div>
+      <h3>Что двигало прогресс: военные заказы, бизнес или массовый рынок?</h3>
+      <p>
+        Каждый качественный скачок имеет своего заказчика. Магнитная лента
+        и первые дисковые системы — продукт военно-промышленных потребностей
+        Cold War эры: АНБ, НАСА, стратегические ракетные командования нуждались
+        в надёжном хранении секретных данных.
+        <br><br>
+        IBM 360 и её дисковые накопители захватили корпоративный рынок 1960-х —
+        банки, страховые компании, переписи населения. Флоппи-диск и персональный
+        компьютер породили массовый рынок: впервые технология хранения данных
+        стала потребительским товаром.
+        <br><br>
+        Сегодня цикл замкнулся: <em>потребитель</em> — главный двигатель.
+        Именно смартфон, стриминг и TikTok требуют экзабайтных облаков, которые
+        заказывает «большой бизнес» у фабрик TSMC и Samsung — тех же, что
+        получали военные контракты в 1950-х.
+      </p>
+    </div>
+
+    <!-- Q2 -->
+    <div class="analysis-card">
+      <div class="analysis-q">Вопрос 02 · Сравнение через 70 лет</div>
+      <h3>Бобина 1950-х против SSD 2024 года: что изменилось?</h3>
+      <p>
+        Магнитная бобина IBM 729 (1958): ёмкость ~5 МБ, скорость ~112 КБ/с,
+        вес 1 кг, цена $3 200 за МБ, ресурс ~200 часов перемотки.
+        <br><br>
+        Samsung 990 Pro SSD (2024): 4 ТБ, скорость 7.45 ГБ/с, вес 7 г,
+        цена $0.015 за ГБ, MTBF 1.5 миллиона часов.
+        <br><br>
+        Разница: ёмкость выросла в <strong>800 000 раз</strong>, скорость —
+        в <strong>66 000 раз</strong>, цена упала в <strong>213 000 000 раз</strong>,
+        вес снизился в <strong>140 раз</strong>. При этом принцип неизменен:
+        электромагнитное состояние ячейки кодирует «0» или «1».
+        Меняется масштаб — не философия.
+      </p>
+    </div>
+
+    <!-- Q3 -->
+    <div class="analysis-card">
+      <div class="analysis-q">Вопрос 03 · Горизонт 30–50 лет</div>
+      <h3>Как будет выглядеть хранение данных в 2060–2075 году?</h3>
+      <p>
+        Три вектора конвергируют. <strong>Биологическое хранение:</strong> ДНК
+        стабильна тысячи лет при температуре −18°C, плотность недостижима
+        для кремния. Первые коммерческие ДНК-архивы уже тестируются Microsoft
+        и Twist Bioscience.
+        <br><br>
+        <strong>Фотонное хранение:</strong> запись в стекле лазерными импульсами
+        (Hitachi/Southampton) — ёмкость 360 ТБ/диск, стабильность 300 миллионов лет.
+        <br><br>
+        <strong>Распределённые нейроморфные сети:</strong> граница между
+        «хранением» и «вычислением» исчезает — данные обрабатываются в месте
+        хранения, подобно человеческой памяти.
+        Вероятно, к 2075 году понятие «носитель» уйдёт из обихода так же,
+        как ушла «бобина».
+      </p>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ============================
+     FOOTER
+============================ -->
+<footer>
+  <div class="tape" style="max-width:400px; margin: 0 auto 1.5rem;">
+    <div class="tape-holes"><span></span><span></span><span></span><span></span><span></span></div>
+  </div>
+  
+  <p style="margin-top:.5rem; font-size:.7rem;">
+    Образовательный проект РГРТУ.
+Экспозиция создана в рамках изучения дисциплины «Введение в профессиональную деятельность» студентом группы 5044 Симаковым С.В. 
+  </p>
+</footer>
+
+<!-- Back to top -->
+<button id="back-top" aria-label="Наверх" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<!-- ============================
+     JAVASCRIPT
+============================ -->
+<script>
+/* ---- Burger menu ---- */
+const burger = document.getElementById('burger');
+const navLinks = document.getElementById('nav-links');
+burger.addEventListener('click', () => {
+  navLinks.classList.toggle('open');
+});
+// close on link click
+navLinks.querySelectorAll('a').forEach(a => {
+  a.addEventListener('click', () => navLinks.classList.remove('open'));
+});
+
+/* ---- Back to top ---- */
+const backTop = document.getElementById('back-top');
+window.addEventListener('scroll', () => {
+  backTop.classList.toggle('visible', window.scrollY > 400);
+}, { passive: true });
+
+/* ---- Active nav link ---- */
+const sections = document.querySelectorAll('[id]');
+const navAs = document.querySelectorAll('.nav-links a');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const id = e.target.id;
+      navAs.forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+      });
+    }
+  });
+}, { threshold: 0.25 });
+sections.forEach(s => observer.observe(s));
+
+/* ---- Scroll reveal ---- */
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      // stagger cards
+      const cards = e.target.querySelectorAll
+        ? [e.target] : [];
+      setTimeout(() => e.target.classList.add('visible'), 80);
+      revealObserver.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.exhibit-card, .analysis-card').forEach((card, i) => {
+  // add staggered delay via inline style
+  card.style.transitionDelay = (i % 4) * 0.1 + 's';
+  revealObserver.observe(card);
+});
+
+/* ---- Quiz ---- */
+let answered = false;
+function checkAnswer(el, isCorrect) {
+  if (answered) return;
+  answered = true;
+  const opts = document.querySelectorAll('.quiz-option');
+  opts.forEach(o => o.style.pointerEvents = 'none');
+  el.classList.add(isCorrect ? 'correct' : 'wrong');
+  // mark correct if wrong chosen
+  if (!isCorrect) {
+    opts[1].classList.add('correct');
+  }
+  document.getElementById(isCorrect ? 'quiz-ok' : 'quiz-no').classList.add('show');
+}
+
+/* ---- Timeline bar ---- */
+const tlData = [
+  { year: '~400 до н.э.', label: 'Абак' },
+  { year: '~100 до н.э.', label: 'Антикитера' },
+  { year: '1617', label: 'Непер' },
+  { year: '1650', label: 'Линейка' },
+  { year: '1898', label: 'Телеграфон' },
+  { year: '1932', label: 'Магнит.\nлента' },
+  { year: '1956', label: 'IBM RAMAC' },
+  { year: '1963', label: 'IBM 1311' },
+  { year: '1971', label: 'Floppy 8"' },
+  { year: '1976', label: 'Floppy 5.25"' },
+  { year: '1980', label: 'HDD ПК' },
+  { year: '1989', label: 'Floppy 3.5"' },
+  { year: '1994', label: 'ZIP-диск' },
+  { year: '2000', label: 'LTO-1' },
+  { year: '2006', label: 'Amazon S3' },
+  { year: '2007', label: 'SSD' },
+  { year: '2024', label: 'ДНК-архив' },
+];
+const tlBar = document.getElementById('timeline-bar');
+tlData.forEach(item => {
+  const div = document.createElement('div');
+  div.className = 'tl-item';
+  div.innerHTML = `<div class="tl-dot"></div><div class="tl-year">${item.year}</div><div class="tl-label">${item.label}</div>`;
+  tlBar.appendChild(div);
+});
+
+/* ---- Typewriter effect ---- */
+function typeWriter(el, text, speed, done) {
+  let i = 0;
+  el.textContent = '';
+  el.classList.add('typing');
+  function tick() {
+    if (i < text.length) {
+      el.textContent += text[i++];
+      setTimeout(tick, speed);
+    } else {
+      el.classList.remove('typing');
+      if (done) done();
+    }
+  }
+  tick();
+}
+
+// Start typewriter when Hall 4 comes into view
+const forecastObs = new IntersectionObserver((entries) => {
+  if (entries[0].isIntersecting) {
+    forecastObs.disconnect();
+    const lines = document.querySelectorAll('#forecast-lines .typewriter-text');
+    let delay = 200;
+    lines.forEach((el, i) => {
+      setTimeout(() => {
+        typeWriter(el, el.dataset.text, 18, null);
+      }, delay);
+      delay += el.dataset.text.length * 18 + 600;
+    });
+  }
+}, { threshold: 0.3 });
+const forecastBlock = document.querySelector('.forecast-block');
+if (forecastBlock) forecastObs.observe(forecastBlock);
+</script>
+</body>
+</html>
